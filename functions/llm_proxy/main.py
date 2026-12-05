@@ -11,6 +11,7 @@ Rotating a key is therefore a server-only job: see rotate_key.sh.
 Routes (API Gateway appends the path):
     POST /v2/llm/openai/chat
     POST /v2/llm/perplexity/chat
+    GET  /v2/app-config        update prompt settings for the app
 
 Environment:
     OPENAI_API_KEY, PERPLEXITY_API_KEY   injected from Secret Manager (--set-secrets)
@@ -18,6 +19,9 @@ Environment:
     PERPLEXITY_MODEL   model forced on every Perplexity call (default sonar-pro)
     APPCHECK_MODE      off | monitor | enforce               (default monitor)
     RATE_LIMIT_PER_10_MIN  requests per client per instance  (default 60)
+    MIN_APP_VERSION     builds below this see a blocking "please update" screen (default 0 = off)
+    LATEST_APP_VERSION  builds below this see a dismissible "update available" prompt (default off)
+    UPDATE_MESSAGE      optional text for the prompt
 """
 
 import json
@@ -171,8 +175,25 @@ def build_body(provider: str, body: dict) -> dict:
 
 # --------------------------------------------------------------------------- entry point
 
+def app_config():
+    """Read by the app at launch. Deliberately not behind App Check: out-of-date
+    builds must always be able to learn that they need updating."""
+    payload = {
+        "minimumVersion": os.environ.get("MIN_APP_VERSION", "0").strip() or "0",
+        "latestVersion": os.environ.get("LATEST_APP_VERSION", "").strip(),
+        "message": os.environ.get("UPDATE_MESSAGE", "").strip(),
+    }
+    resp = make_response(json.dumps(payload), 200)
+    resp.headers["Content-Type"] = "application/json"
+    resp.headers["Cache-Control"] = "public, max-age=300"
+    return resp
+
+
 @functions_framework.http
 def llm_proxy(request: Request):
+    if request.path.rstrip("/").endswith("/app-config"):
+        return app_config() if request.method == "GET" else error(405, "GET only")
+
     if request.method != "POST":
         return error(405, "POST only")
 

@@ -109,3 +109,16 @@ paths:
       responses:
         '200':
           description: Provider response, passed through unchanged
+  /v2/app-config:
+    get:
+      summary: Update prompt settings read by the app at launch
+      operationId: appConfig
+      security:
+        - api_key: []
+      x-google-backend:
+        address: LLM_PROXY_URL
+        jwt_audience: LLM_PROXY_URL
+        path_translation: APPEND_PATH_TO_ADDRESS
+      responses:
+        '200':
+          description: minimumVersion, latestVersion, message

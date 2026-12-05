@@ -68,6 +68,29 @@ gcloud run services update llm-proxy --region europe-west2 --update-env-vars APP
 Builds older than 2.2 call the providers directly with the keys in their bundle; they stop
 working when those old keys are revoked.
 
+## Update prompts (2.2 and later)
+
+The app reads `GET /v2/app-config` at launch and whenever it returns to the foreground.
+Both prompts are off by default and are switched on from the server:
+
+```bash
+# Dismissible "Update available" alert for anyone below 2.3 (shown once per version)
+gcloud run services update llm-proxy --region europe-west2 --update-env-vars LATEST_APP_VERSION=2.3
+
+# Blocking "Please update PosterLens" screen for anyone below 2.2
+gcloud run services update llm-proxy --region europe-west2 --update-env-vars MIN_APP_VERSION=2.2
+
+# Optional custom wording (applies to whichever prompt shows)
+gcloud run services update llm-proxy --region europe-west2 --update-env-vars "UPDATE_MESSAGE=..."
+
+# Turn both off
+gcloud run services update llm-proxy --region europe-west2 --update-env-vars MIN_APP_VERSION=0,LATEST_APP_VERSION=
+```
+
+Only raise `MIN_APP_VERSION` once that version is live on the App Store, or users are locked
+out with nothing to update to. Builds before 2.2 don't have this code and never see a prompt.
+`/v2/app-config` skips App Check on purpose, so out-of-date builds can always reach it.
+
 ## Tests
 
 ```bash

@@ -121,3 +121,15 @@ def test_app_check_modes(monkeypatch):
             assert call("/v2/llm/openai/chat", BODY, {"X-Firebase-AppCheck": "t"}).status_code == 200
         with mock.patch.object(main, "verify_app_check", return_value=False):
             assert call("/v2/llm/openai/chat", BODY, {"X-Firebase-AppCheck": "bad"}).status_code == 401
+
+
+def test_app_config_defaults_and_env(monkeypatch):
+    monkeypatch.setenv("APPCHECK_MODE", "enforce")        # must not block outdated apps
+    body = json.loads(call("/v2/app-config", method="GET").get_data())
+    assert body == {"minimumVersion": "0", "latestVersion": "", "message": ""}
+    monkeypatch.setenv("MIN_APP_VERSION", "2.2")
+    monkeypatch.setenv("LATEST_APP_VERSION", "2.3")
+    monkeypatch.setenv("UPDATE_MESSAGE", "New: faster summaries")
+    body = json.loads(call("/v2/app-config", method="GET").get_data())
+    assert body == {"minimumVersion": "2.2", "latestVersion": "2.3", "message": "New: faster summaries"}
+    assert call("/v2/app-config", {"x": 1}).status_code == 405
