@@ -5,6 +5,11 @@ struct PosterLensApp: App {
     @StateObject private var dataStore = DataStore()
     @StateObject private var onboardingManager = OnboardingManager()
     @State private var showOnboarding = false
+
+    init() {
+        // Must run before the first OpenAI/Perplexity request.
+        LLMProxy.configureAppCheck()
+    }
     
     var body: some Scene {
         WindowGroup {

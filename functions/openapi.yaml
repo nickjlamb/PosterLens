@@ -63,3 +63,49 @@ paths:
       responses:
         '204':
           description: CORS preflight response
+  # LLM proxy: the app sends chat-completion requests here; the provider keys live
+  # only in Secret Manager. LLM_PROXY_URL is filled in by llm_proxy/deploy.sh.
+  /v2/llm/openai/chat:
+    post:
+      summary: OpenAI chat completion via the PosterLens proxy
+      operationId: llmOpenAIChat
+      security:
+        - api_key: []
+      x-google-backend:
+        address: LLM_PROXY_URL
+        jwt_audience: LLM_PROXY_URL
+        path_translation: APPEND_PATH_TO_ADDRESS
+        deadline: 100.0
+      consumes:
+        - application/json
+      parameters:
+        - name: body
+          in: body
+          required: true
+          schema:
+            type: object
+      responses:
+        '200':
+          description: Provider response, passed through unchanged
+  /v2/llm/perplexity/chat:
+    post:
+      summary: Perplexity chat completion via the PosterLens proxy
+      operationId: llmPerplexityChat
+      security:
+        - api_key: []
+      x-google-backend:
+        address: LLM_PROXY_URL
+        jwt_audience: LLM_PROXY_URL
+        path_translation: APPEND_PATH_TO_ADDRESS
+        deadline: 100.0
+      consumes:
+        - application/json
+      parameters:
+        - name: body
+          in: body
+          required: true
+          schema:
+            type: object
+      responses:
+        '200':
+          description: Provider response, passed through unchanged

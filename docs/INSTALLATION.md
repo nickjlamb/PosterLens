@@ -4,8 +4,9 @@
 
 - Xcode 16.0 or later (the project's base SDK is iOS 18.4)
 - An iOS 16.6 or later device or simulator
-- OpenAI API key (required for summarization and chat)
-- Perplexity API key (required for related research discovery)
+- A PosterLens API Gateway key (summaries, chat, author questions and PubMed evidence all
+  go through the gateway; OpenAI and Perplexity keys live on the server, see
+  [functions/llm_proxy/README.md](../functions/llm_proxy/README.md))
 - Git installed
 
 ## Steps
@@ -34,22 +35,19 @@
    <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
    <plist version="1.0">
    <dict>
-       <key>OpenAI_API_Key</key>
-       <string>YOUR_OPENAI_API_KEY</string>
-       <key>Perplexity_API_Key</key>
-       <string>YOUR_PERPLEXITY_API_KEY</string>
        <key>Evidence_API_Key</key>
-       <string>YOUR_EVIDENCE_API_KEY</string>
+       <string>YOUR_GATEWAY_API_KEY</string>
    </dict>
    </plist>
    ```
 
-   Only `OpenAI_API_Key` is required. Without the other two the app still scans,
-   summarises, categorises, chats and exports; Related Research degrades gracefully
-   rather than erroring.
+   The app no longer holds OpenAI or Perplexity keys. It calls the PosterLens LLM proxy
+   (`/v2/llm/openai/chat`, `/v2/llm/perplexity/chat`), which adds them on the server, so
+   keys can be rotated without an App Store update.
 
-   **Important:** `Secrets.plist` is gitignored and must never be committed. Keys shipped
-   in an app bundle are extractable — set spend limits on any key you use here, and see
+   **Important:** `Secrets.plist` is gitignored and must never be committed. The gateway
+   key is extractable from the app bundle, so restrict it to the iOS bundle ID and rely on
+   App Check on the server; see
    [../SECURITY.md](../SECURITY.md).
 
 4. Select your target device or simulator in Xcode

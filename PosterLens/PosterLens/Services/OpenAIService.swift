@@ -27,27 +27,12 @@ enum OpenAIError: Error, LocalizedError {
 }
 
 class OpenAIService {
-    var apiKey: String
-    private let baseURL = "https://api.openai.com/v1/chat/completions"
+    // Requests go through the PosterLens LLM proxy; the OpenAI key lives on the server.
+    init() {}
 
-    /// Initialize OpenAI service with optional API key
-    /// - Parameter apiKey: Optional API key (loads from Secrets.plist if not provided)
-    init(apiKey: String? = nil) {
-        // Use SecretManager to load API key
-        self.apiKey = SecretManager.shared.loadAPIKey(for: "OpenAI_API_Key", fallback: apiKey)
-
-        print("🔑 OpenAIService initialized with API key: \(self.apiKey.prefix(8))...")
-    }
-
-    /// Check if the current API key is valid for OpenAI
+    /// True when the app can reach the proxy (gateway key present)
     var hasValidAPIKey: Bool {
-        return SecretManager.shared.isValid(apiKey: apiKey, requiredPrefix: "sk-")
-    }
-    
-    /// Update the API key (useful for testing or key rotation)
-    /// - Parameter key: The new API key to use
-    func setAPIKey(_ key: String) {
-        apiKey = key
+        return LLMProxy.isConfigured
     }
     
     /// Generate a chat response using OpenAI's GPT model
@@ -62,16 +47,8 @@ class OpenAIService {
             return
         }
 
-        guard let url = URL(string: baseURL) else {
-            completion(.failure(NetworkError.badRequest("Invalid API URL")))
-            return
-        }
-
-        // Create the request
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.addValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.addValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        // Create the request (to the PosterLens proxy, which adds the OpenAI key)
+        var request = LLMProxy.request(for: .openai)
 
         // Create the request body
         let requestBody: [String: Any] = [
@@ -86,8 +63,6 @@ class OpenAIService {
             "max_completion_tokens": 4096,
             "reasoning_effort": "low" // Summaries don't need deep reasoning; keeps cost and latency down
         ]
-
-        print("🚀 Using OpenAI API key: \(apiKey.prefix(8))...") // Only log prefix for security
 
         // Serialize the request body
         do {
@@ -105,8 +80,10 @@ class OpenAIService {
         // Use NetworkRequestHelper with retry logic for resilient requests
         Task {
             do {
+                var authorized = request
+                await LLMProxy.attachAppCheckToken(to: &authorized)
                 let (data, _) = try await NetworkRequestHelper.makeRequest(
-                    request,
+                    authorized,
                     config: .default
                 )
 

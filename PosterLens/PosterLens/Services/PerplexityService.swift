@@ -31,27 +31,12 @@ enum PerplexityError: Error, LocalizedError {
 class PerplexityService {
     static let shared = PerplexityService()
 
-    var apiKey: String
-    private let baseURL = "https://api.perplexity.ai/chat/completions"
+    // Requests go through the PosterLens LLM proxy; the Perplexity key lives on the server.
+    private init() {}
 
-    /// Initialize Perplexity service (private for singleton pattern)
-    /// - Parameter apiKey: Optional API key (loads from Secrets.plist if not provided)
-    private init(apiKey: String? = nil) {
-        // Use SecretManager to load API key
-        self.apiKey = SecretManager.shared.loadAPIKey(for: "Perplexity_API_Key", fallback: apiKey)
-
-        print("🔑 PerplexityService initialized with API key: \(self.apiKey.prefix(8))...")
-    }
-
-    /// Check if the current API key is valid for Perplexity
+    /// True when the app can reach the proxy (gateway key present)
     var hasValidAPIKey: Bool {
-        return SecretManager.shared.isValid(apiKey: apiKey)
-    }
-    
-    // Set API key (for internal use only, not exposed to users)
-    func setAPIKey(_ key: String) {
-        apiKey = key
-        UserDefaults.standard.set(key, forKey: "PerplexityAPIKey")
+        return LLMProxy.isConfigured
     }
     
     // Main method to generate summary from scientific poster text
@@ -62,16 +47,8 @@ class PerplexityService {
             return
         }
         
-        guard let url = URL(string: baseURL) else {
-            completion(.failure(PerplexityError.invalidURL))
-            return
-        }
-        
-        // Create the request
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.addValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.addValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        // Create the request (to the PosterLens proxy, which adds the Perplexity key)
+        var request = LLMProxy.request(for: .perplexity)
         
         // Prepare the prompt with scientific context
         let prompt = createScientificPosterPrompt(text: text)
@@ -96,7 +73,7 @@ class PerplexityService {
         }
         
         // Create and start the data task
-        let task = URLSession.shared.dataTask(with: request) { data, response, error in
+        let task = LLMProxy.dataTask(with: request) { data, response, error in
             if let error = error {
                 let errorMessage = "Network error: \(error.localizedDescription)"
                 completion(.failure(PerplexityError.requestFailed(errorMessage)))
@@ -160,16 +137,8 @@ class PerplexityService {
             return
         }
         
-        guard let url = URL(string: baseURL) else {
-            completion(.failure(PerplexityError.invalidURL))
-            return
-        }
-        
-        // Create the request
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.addValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.addValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        // Create the request (to the PosterLens proxy, which adds the Perplexity key)
+        var request = LLMProxy.request(for: .perplexity)
         
         // Prepare the prompt for generating questions
         let prompt = createAuthorQuestionsPrompt(summary: summary, rawText: rawText)
@@ -194,7 +163,7 @@ class PerplexityService {
         }
         
         // Create and start the data task
-        let task = URLSession.shared.dataTask(with: request) { data, response, error in
+        let task = LLMProxy.dataTask(with: request) { data, response, error in
             if let error = error {
                 let errorMessage = "Network error: \(error.localizedDescription)"
                 completion(.failure(PerplexityError.requestFailed(errorMessage)))
@@ -678,16 +647,8 @@ class PerplexityService {
             return
         }
         
-        guard let url = URL(string: baseURL) else {
-            completion(.failure(PerplexityError.invalidURL))
-            return
-        }
-        
-        // Create the request
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.addValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.addValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        // Create the request (to the PosterLens proxy, which adds the Perplexity key)
+        var request = LLMProxy.request(for: .perplexity)
         
         // Prepare the prompt for generating future directions
         let prompt = createFutureDirectionsPrompt(summary: summary, rawText: rawText)
@@ -712,7 +673,7 @@ class PerplexityService {
         }
         
         // Create and start the data task
-        let task = URLSession.shared.dataTask(with: request) { data, response, error in
+        let task = LLMProxy.dataTask(with: request) { data, response, error in
             if let error = error {
                 let errorMessage = "Network error: \(error.localizedDescription)"
                 completion(.failure(PerplexityError.requestFailed(errorMessage)))
@@ -776,16 +737,8 @@ class PerplexityService {
             return
         }
         
-        guard let url = URL(string: baseURL) else {
-            completion(.failure(PerplexityError.invalidURL))
-            return
-        }
-        
-        // Create the request
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.addValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.addValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        // Create the request (to the PosterLens proxy, which adds the Perplexity key)
+        var request = LLMProxy.request(for: .perplexity)
         
         // Prepare the prompt for generating citations
         let prompt = createLiteratureCitationsPrompt(summary: summary, rawText: rawText)
@@ -810,7 +763,7 @@ class PerplexityService {
         }
         
         // Create and start the data task
-        let task = URLSession.shared.dataTask(with: request) { data, response, error in
+        let task = LLMProxy.dataTask(with: request) { data, response, error in
             if let error = error {
                 let errorMessage = "Network error: \(error.localizedDescription)"
                 completion(.failure(PerplexityError.requestFailed(errorMessage)))

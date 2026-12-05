@@ -17,7 +17,6 @@ class PerplexityRelatedResearchService {
     private let perplexityService = PerplexityService.shared
 
     // Note: We now use the SEARCH endpoint, not chat/completions
-    private let searchBaseURL = "https://api.perplexity.ai/chat/completions"
 
     // PubMed-only domains to ensure peer-reviewed articles
     private let pubmedDomains = [
@@ -100,14 +99,8 @@ class PerplexityRelatedResearchService {
     /// - Returns: Array of citations from trusted academic sources
     /// - Note: Uses domain filters to only search trusted academic sources (PubMed, Nature, Science, etc.)
     private func searchWithPerplexitySearchAPI(scan: PosterScan) async throws -> [Citation] {
-        guard let url = URL(string: searchBaseURL) else {
-            throw NetworkError.badRequest("Invalid Search API URL")
-        }
-
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.addValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.addValue("Bearer \(perplexityService.apiKey)", forHTTPHeaderField: "Authorization")
+        // To the PosterLens proxy, which adds the Perplexity key
+        var request = LLMProxy.request(for: .perplexity)
 
         // Create a focused search query
         let searchQuery = createSearchQuery(from: scan)
@@ -139,6 +132,7 @@ class PerplexityRelatedResearchService {
         }
 
         // Use NetworkRequestHelper for automatic retry and timeout handling
+        await LLMProxy.attachAppCheckToken(to: &request)
         let (data, _) = try await NetworkRequestHelper.makeRequest(
             request,
             config: .default

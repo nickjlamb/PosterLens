@@ -47,16 +47,8 @@ class ChatService {
         Provide a concise, informative answer based specifically on the poster's content. If you're unsure or the question goes beyond the poster's scope, acknowledge this and suggest related topics the user might want to explore based on the poster's theme.
         """
         
-        // Set up the request to the Perplexity API
-        guard let url = URL(string: "https://api.perplexity.ai/chat/completions") else {
-            completion(.failure(PerplexityError.invalidURL))
-            return
-        }
-        
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.addValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.addValue("Bearer \(perplexityService.apiKey)", forHTTPHeaderField: "Authorization")
+        // Set up the request (to the PosterLens proxy, which adds the Perplexity key)
+        var request = LLMProxy.request(for: .perplexity)
         
         // Create the request body with the conversation
         let requestBody: [String: Any] = [
@@ -69,8 +61,6 @@ class ChatService {
             "temperature": 0.3 // Lower temperature for more focused, accurate responses
         ]
         
-        // Debug logging - check API key
-        print("🚀 Using API key: \(perplexityService.apiKey.prefix(8))...") // Only log prefix for security
         
         // Serialize the request body
         do {
@@ -87,7 +77,7 @@ class ChatService {
         }
         
         // Create and start the data task
-        let task = URLSession.shared.dataTask(with: request) { data, response, error in
+        let task = LLMProxy.dataTask(with: request) { data, response, error in
             // Debug HTTP response
             if let httpResponse = response as? HTTPURLResponse {
                 print("📥 API Response status: \(httpResponse.statusCode)")
