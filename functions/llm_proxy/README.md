@@ -44,8 +44,9 @@ PROJECT_ID=<project> ./functions/llm_proxy/rotate_key.sh openai      # or perple
    account invoke it, and publishes a new gateway config with the `/v2/llm` routes.
    App Check starts in `monitor` mode (logged, not enforced).
 3. **Smoke test:** `GATEWAY_KEY=<Evidence_API_Key> ./functions/llm_proxy/smoke_test.sh`
-4. **Restrict the gateway key** in Google Cloud → APIs & Services → Credentials: Application
-   restriction *iOS apps*, bundle ID `com.medcopywriter.PosterLens`.
+4. **Don't** add an *iOS apps* restriction to the gateway key: it only works when requests send
+   an `X-Ios-Bundle-Identifier` header, which the app doesn't, so it would break every route
+   (including `/v2/evidence` for older builds). App Check is the protection instead.
 
 ## App Check
 

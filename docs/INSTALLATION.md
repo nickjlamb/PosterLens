@@ -46,8 +46,8 @@
    keys can be rotated without an App Store update.
 
    **Important:** `Secrets.plist` is gitignored and must never be committed. The gateway
-   key is extractable from the app bundle, so restrict it to the iOS bundle ID and rely on
-   App Check on the server; see
+   key is extractable from the app bundle, so the server relies on App Check, not the key;
+   see
    [../SECURITY.md](../SECURITY.md).
 
 4. Select your target device or simulator in Xcode
