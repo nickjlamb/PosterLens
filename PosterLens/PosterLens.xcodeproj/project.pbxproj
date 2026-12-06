@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		BAD2A56C30C5645D00FB01A0 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = BAD2A56B30C5645D00FB01A0 /* FirebaseAppCheck */; };
 		BADFE78E2DB3F63A00872363 /* Vision.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BADFE78D2DB3F63A00872363 /* Vision.framework */; };
 		BADFE7902DB3F64C00872363 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BADFE78F2DB3F64C00872363 /* AVFoundation.framework */; };
 /* End PBXBuildFile section */
@@ -44,6 +45,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				BADFE7902DB3F64C00872363 /* AVFoundation.framework in Frameworks */,
+				BAD2A56C30C5645D00FB01A0 /* FirebaseAppCheck in Frameworks */,
 				BADFE78E2DB3F63A00872363 /* Vision.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -97,6 +99,7 @@
 			);
 			name = PosterLens;
 			packageProductDependencies = (
+				BAD2A56B30C5645D00FB01A0 /* FirebaseAppCheck */,
 			);
 			productName = PosterLens;
 			productReference = BADFE75D2DB3F24700872363 /* PosterLens.app */;
@@ -126,6 +129,9 @@
 			);
 			mainGroup = BADFE7542DB3F24700872363;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				BAD2A56A30C5645D00FB01A0 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = BADFE75E2DB3F24700872363 /* Products */;
 			projectDirPath = "";
@@ -366,6 +372,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		BAD2A56A30C5645D00FB01A0 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.2.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		BAD2A56B30C5645D00FB01A0 /* FirebaseAppCheck */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BAD2A56A30C5645D00FB01A0 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAppCheck;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = BADFE7552DB3F24700872363 /* Project object */;
 }
