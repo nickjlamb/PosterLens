@@ -15,6 +15,10 @@ enum LLMProvider: String {
 /// The request and response bodies are the providers' own chat-completions format.
 enum LLMProxy {
 
+    /// Set once by configureAppCheck(). Checked instead of FirebaseApp.app(),
+    /// which logs a warning whenever it is called before configure().
+    private static var firebaseConfigured = false
+
     static func url(for provider: LLMProvider) -> URL {
         URL(string: "\(Config.gatewayBaseURL)/v2/llm/\(provider.rawValue)/chat")!
     }
@@ -40,7 +44,7 @@ enum LLMProxy {
     /// Does nothing until the Firebase App Check package is added to the project.
     static func attachAppCheckToken(to request: inout URLRequest) async {
         #if canImport(FirebaseCore) && canImport(FirebaseAppCheck)
-        guard FirebaseApp.app() != nil else { return }
+        guard firebaseConfigured else { return }
         do {
             let token = try await AppCheck.appCheck().token(forcingRefresh: false)
             request.setValue(token.token, forHTTPHeaderField: "X-Firebase-AppCheck")
@@ -66,10 +70,10 @@ enum LLMProxy {
             print("⚠️ GoogleService-Info.plist missing: App Check disabled")
             return
         }
+        guard !firebaseConfigured else { return }
         AppCheck.setAppCheckProviderFactory(PosterLensAppCheckProviderFactory())
-        if FirebaseApp.app() == nil {
-            FirebaseApp.configure()
-        }
+        FirebaseApp.configure()
+        firebaseConfigured = true
         #endif
     }
 }
