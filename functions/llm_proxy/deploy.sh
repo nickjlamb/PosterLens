@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # One-off setup / redeploy of the PosterLens LLM proxy and the gateway routes.
-# Fill in the four values below (find them with the commands in the comments), then:
+# Values below are for posterlens-backend (owned by info@pharmatools.ai). Run:
 #   ./functions/llm_proxy/deploy.sh
 set -euo pipefail
 
-PROJECT_ID="${PROJECT_ID:-}"        # gcloud api-gateway gateways list --location=europe-west2 --format='value(name)'  (project is in the path)
-API_ID="${API_ID:-}"                # gcloud api-gateway apis list --project "$PROJECT_ID"
-GATEWAY_ID="${GATEWAY_ID:-}"        # gcloud api-gateway gateways list --location=europe-west2 --project "$PROJECT_ID"
-GATEWAY_SA="${GATEWAY_SA:-}"        # the service account the existing gateway config uses to call evidence-v2:
+PROJECT_ID="${PROJECT_ID:-posterlens-backend}"        # gcloud api-gateway gateways list --location=europe-west2 --format='value(name)'  (project is in the path)
+API_ID="${API_ID:-posterlens-api}"                # gcloud api-gateway apis list --project "$PROJECT_ID"
+GATEWAY_ID="${GATEWAY_ID:-posterlens-gateway}"        # gcloud api-gateway gateways list --location=europe-west2 --project "$PROJECT_ID"
+GATEWAY_SA="${GATEWAY_SA:-93840016024-compute@developer.gserviceaccount.com}"        # the service account the existing gateway config uses to call evidence-v2:
                                     # gcloud api-gateway api-configs describe <current-config> --api "$API_ID" --project "$PROJECT_ID" --format='value(gatewayServiceAccount)'
 REGION="europe-west2"
 APPCHECK_MODE="${APPCHECK_MODE:-monitor}"   # monitor until App Check is set up in Firebase, then enforce

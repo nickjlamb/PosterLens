@@ -6,7 +6,7 @@
 # 3. When it says the smoke test passed, revoke the OLD key at the provider.
 set -euo pipefail
 PROVIDER="${1:?usage: rotate_key.sh openai|perplexity}"
-PROJECT_ID="${PROJECT_ID:?set PROJECT_ID}"
+PROJECT_ID="${PROJECT_ID:-posterlens-backend}"
 REGION="europe-west2"
 case "$PROVIDER" in openai|perplexity) ;; *) echo "openai or perplexity"; exit 1;; esac
 SECRET="$PROVIDER-api-key"
@@ -28,6 +28,10 @@ if ! gcloud secrets describe "$SECRET" --project "$PROJECT_ID" >/dev/null 2>&1; 
   gcloud services enable secretmanager.googleapis.com --project "$PROJECT_ID"
   gcloud secrets create "$SECRET" --replication-policy=automatic --project "$PROJECT_ID" >/dev/null
   echo "Created secret $SECRET."
+fi
+if ! gcloud secrets describe "$SECRET" --project "$PROJECT_ID" >/dev/null 2>&1; then
+  gcloud services enable secretmanager.googleapis.com --project "$PROJECT_ID"
+  gcloud secrets create "$SECRET" --replication-policy=automatic --project "$PROJECT_ID"
 fi
 printf '%s' "$KEY" | gcloud secrets versions add "$SECRET" --data-file=- --project "$PROJECT_ID" >/dev/null
 unset KEY
