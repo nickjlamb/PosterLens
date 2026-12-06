@@ -133,3 +133,14 @@ def test_app_config_defaults_and_env(monkeypatch):
     body = json.loads(call("/v2/app-config", method="GET").get_data())
     assert body == {"minimumVersion": "2.2", "latestVersion": "2.3", "message": "New: faster summaries"}
     assert call("/v2/app-config", {"x": 1}).status_code == 405
+
+
+def test_request_log_records_app_check(monkeypatch, capsys):
+    monkeypatch.setenv("APPCHECK_MODE", "monitor")
+    with mock.patch.object(main.requests, "post", return_value=upstream()), \
+         mock.patch.object(main, "verify_app_check", return_value=True):
+        call("/v2/llm/openai/chat", BODY, {"X-Firebase-AppCheck": "t"})
+        call("/v2/llm/openai/chat", BODY)
+    lines = [json.loads(l) for l in capsys.readouterr().out.splitlines()]
+    assert [l["appcheck"] for l in lines if l.get("event") == "request"] == ["valid", "missing"]
+    assert "hello" not in json.dumps(lines)   # no prompt content in logs

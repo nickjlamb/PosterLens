@@ -25,7 +25,6 @@ Environment:
 """
 
 import json
-import logging
 import os
 import threading
 import time
@@ -35,8 +34,13 @@ import functions_framework
 import requests
 from flask import Request, make_response
 
-logging.basicConfig(level=logging.INFO)
-log = logging.getLogger("llm_proxy")
+
+
+def emit(**fields):
+    """One JSON line per event on stdout. Cloud Run keeps these as structured logs;
+    the Python logger's INFO level is dropped under functions-framework."""
+    fields.setdefault("severity", "INFO")
+    print(json.dumps(fields), flush=True)
 
 UPSTREAM_TIMEOUT_S = 90
 MAX_MESSAGES = 40
@@ -126,22 +130,21 @@ def verify_app_check(token: str) -> bool:
         app_check.verify_token(token)
         return True
     except Exception as exc:  # invalid, expired, or wrong project
-        log.warning("App Check verification failed: %s", type(exc).__name__)
+        emit(severity="WARNING", event="appcheck_error", error=type(exc).__name__)
         return False
 
 
 def check_app(request: Request):
-    """Returns an error response if the caller should be rejected, else None."""
+    """Returns (app_check_result, error response or None)."""
     mode = os.environ.get("APPCHECK_MODE", "monitor").lower()
     if mode == "off":
-        return None
+        return "off", None
     token = request.headers.get("X-Firebase-AppCheck", "")
-    ok = bool(token) and verify_app_check(token)
-    if not ok:
-        log.info("App Check %s (mode=%s)", "invalid" if token else "missing", mode)
-        if mode == "enforce":
-            return error(401, "This version of PosterLens is out of date. Please update from the App Store.")
-    return None
+    result = "missing" if not token else ("valid" if verify_app_check(token) else "invalid")
+    if result != "valid" and mode == "enforce":
+        emit(severity="WARNING", event="rejected", appcheck=result, path=request.path)
+        return result, error(401, "This version of PosterLens is out of date. Please update from the App Store.")
+    return result, None
 
 
 def build_body(provider: str, body: dict) -> dict:
@@ -201,7 +204,7 @@ def llm_proxy(request: Request):
     if provider is None:
         return error(404, "unknown route")
 
-    rejected = check_app(request)
+    appcheck, rejected = check_app(request)
     if rejected is not None:
         return rejected
 
@@ -219,7 +222,7 @@ def llm_proxy(request: Request):
     cfg = PROVIDERS[provider]
     key = os.environ.get(cfg["key_env"], "").strip()
     if not key:
-        log.error("%s is not set", cfg["key_env"])
+        emit(severity="ERROR", event="missing_key", key=cfg["key_env"])
         return error(503, f"{provider} is not configured on the server")
 
     started = time.time()
@@ -233,17 +236,16 @@ def llm_proxy(request: Request):
     except requests.Timeout:
         return error(504, f"{provider} took too long to respond")
     except requests.RequestException as exc:
-        log.error("upstream error: %s", type(exc).__name__)
+        emit(severity="ERROR", event="upstream_error", provider=provider, error=type(exc).__name__)
         return error(502, f"could not reach {provider}")
 
     # Never log prompt or response content: posters can be unpublished data.
-    log.info(json.dumps({
-        "provider": provider, "model": upstream_body["model"], "status": upstream.status_code,
-        "ms": int((time.time() - started) * 1000), "req_chars": sum(len(m["content"]) for m in upstream_body["messages"]),
-    }))
+    emit(event="request", provider=provider, model=upstream_body["model"], status=upstream.status_code,
+         appcheck=appcheck, ms=int((time.time() - started) * 1000),
+         req_chars=sum(len(m["content"]) for m in upstream_body["messages"]))
     if upstream.status_code == 401:
         # Our key is wrong or revoked. Don't leak the provider's message; flag it loudly in logs.
-        log.error("%s rejected the server key (401). Check Secret Manager.", provider)
+        emit(severity="ERROR", event="server_key_rejected", provider=provider)
         return error(503, f"{provider} is temporarily unavailable")
 
     resp = make_response(upstream.content, upstream.status_code)

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # One-off setup / redeploy of the PosterLens LLM proxy and the gateway routes.
 # Values below are for posterlens-backend (owned by info@pharmatools.ai). Run:
-#   ./functions/llm_proxy/deploy.sh
+#   ./functions/llm_proxy/deploy.sh               (proxy + gateway config)
+#   ./functions/llm_proxy/deploy.sh --proxy-only  (code changes to the proxy only)
 set -euo pipefail
 
 PROJECT_ID="${PROJECT_ID:-posterlens-backend}"        # gcloud api-gateway gateways list --location=europe-west2 --format='value(name)'  (project is in the path)
@@ -49,6 +50,10 @@ gcloud run services add-iam-policy-binding llm-proxy --region "$REGION" --projec
 RUN_SA="$(gcloud functions describe llm-proxy --gen2 --region "$REGION" --project "$PROJECT_ID" --format='value(serviceConfig.serviceAccountEmail)')"
 gcloud projects add-iam-policy-binding "$PROJECT_ID" --member "serviceAccount:$RUN_SA" \
   --role roles/firebaseappcheck.tokenVerifier --condition=None >/dev/null
+
+if [[ "${1:-}" == "--proxy-only" ]]; then
+  echo "Done (proxy only). Proxy: $URL  App Check: $APPCHECK_MODE"; exit 0
+fi
 
 echo "== 3. New gateway config with the /v2/llm routes"
 RENDERED="$(mktemp -t openapi).yaml"
