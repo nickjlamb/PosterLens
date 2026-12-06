@@ -1,5 +1,6 @@
 # Secrets - DO NOT COMMIT
 **/Secrets.plist
+**/GoogleService-Info.plist
 
 # macOS
 .DS_Store
