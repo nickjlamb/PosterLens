@@ -15,6 +15,24 @@ See [ROADMAP.md](ROADMAP.md) for what is being worked on.
 
 ---
 
+## [2.2.0] — unreleased · Build 10
+
+The keys-off-the-device release.
+
+### Security
+- **No AI provider keys in the app.** OpenAI and Perplexity calls go through the PosterLens
+  LLM proxy (`/v2/llm/...` on the API Gateway), which adds the keys from Secret Manager.
+  Keys can now be rotated without an App Store update
+- **Firebase App Check (App Attest)** on every proxy request, so only the genuine app on a
+  real device can use the backend
+- The server now chooses the model and caps tokens, so model changes need no update either
+
+### Added
+- Server-controlled update prompts: a dismissible "Update available" alert and a blocking
+  "Please update" screen, switched on with `LATEST_APP_VERSION` / `MIN_APP_VERSION`
+
+---
+
 ## [2.0.0] — 2026-05-21 · Build 8
 
 The sync and export release. Scans stop living on one device.
