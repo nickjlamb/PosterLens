@@ -24,6 +24,11 @@ else
 fi
 [[ "$code" == 200 ]] || { echo "The provider rejected that key (HTTP $code). Nothing was changed."; exit 1; }
 echo "Key accepted by $PROVIDER."
+if ! gcloud secrets describe "$SECRET" --project "$PROJECT_ID" >/dev/null 2>&1; then
+  gcloud services enable secretmanager.googleapis.com --project "$PROJECT_ID"
+  gcloud secrets create "$SECRET" --replication-policy=automatic --project "$PROJECT_ID" >/dev/null
+  echo "Created secret $SECRET."
+fi
 printf '%s' "$KEY" | gcloud secrets versions add "$SECRET" --data-file=- --project "$PROJECT_ID" >/dev/null
 unset KEY
 echo "Stored as a new version of $SECRET."
