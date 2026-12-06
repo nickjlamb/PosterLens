@@ -37,7 +37,7 @@ printf '%s' "$KEY" | gcloud secrets versions add "$SECRET" --data-file=- --proje
 unset KEY
 echo "Stored as a new version of $SECRET."
 
-if gcloud functions describe llm-proxy --gen2 --region "$REGION" --project "$PROJECT_ID" >/dev/null 2>&1; then
+if gcloud functions describe llm-proxy --gen2 --region "$REGION" --project "$PROJECT_ID" --quiet >/dev/null 2>&1; then
   # Secrets pinned to :latest are read when an instance starts, so roll a new revision.
   gcloud run services update llm-proxy --region "$REGION" --project "$PROJECT_ID" \
     --update-labels "key-rotated=$(date +%Y%m%d%H%M%S)" >/dev/null
