@@ -29,6 +29,13 @@ for s in openai-api-key perplexity-api-key; do
 done
 
 echo "== 2. Deploy llm-proxy (private; only the gateway can call it)"
+# The function runs as the default compute service account; let it read the two secrets.
+PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
+for s in openai-api-key perplexity-api-key; do
+  gcloud secrets add-iam-policy-binding "$s" --project "$PROJECT_ID" \
+    --member "serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
+    --role roles/secretmanager.secretAccessor >/dev/null
+done
 gcloud functions deploy llm-proxy --gen2 --project "$PROJECT_ID" --region "$REGION" \
   --runtime python312 --source "$HERE" --entry-point llm_proxy --trigger-http --no-allow-unauthenticated \
   --memory 512Mi --timeout 120s --max-instances 10 \
