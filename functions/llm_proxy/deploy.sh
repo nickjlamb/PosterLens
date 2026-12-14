@@ -11,7 +11,7 @@ GATEWAY_ID="${GATEWAY_ID:-posterlens-gateway}"        # gcloud api-gateway gatew
 GATEWAY_SA="${GATEWAY_SA:-93840016024-compute@developer.gserviceaccount.com}"        # the service account the existing gateway config uses to call evidence-v2:
                                     # gcloud api-gateway api-configs describe <current-config> --api "$API_ID" --project "$PROJECT_ID" --format='value(gatewayServiceAccount)'
 REGION="europe-west2"
-APPCHECK_MODE="${APPCHECK_MODE:-monitor}"   # monitor until App Check is set up in Firebase, then enforce
+APPCHECK_MODE="${APPCHECK_MODE:-enforce}"   # live since 14 Dec 2026; APPCHECK_MODE=monitor ./deploy.sh to relax
 
 for v in PROJECT_ID API_ID GATEWAY_ID GATEWAY_SA; do
   [[ -n "${!v}" ]] || { echo "Set $v (see comments at the top of this script)"; exit 1; }

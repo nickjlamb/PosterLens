@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Calls the live gateway the way the app does. Works while APPCHECK_MODE=monitor (before App Check is enforced).
+# Calls the live gateway without an App Check token. Since enforcement (14 Dec 2026) the LLM routes
+# should answer 401: that proves enforcement is on. 200 means APPCHECK_MODE is monitor or off.
 # Usage: GATEWAY_KEY=AIza... ./smoke_test.sh [openai|perplexity]
 set -euo pipefail
 BASE="${GATEWAY_URL:-https://posterlens-gateway-173xx7rs.nw.gateway.dev}"
